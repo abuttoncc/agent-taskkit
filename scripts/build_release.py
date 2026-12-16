@@ -7,12 +7,14 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMON = ["SKILL.md", "catalog.json"]
+COMMON = ["LICENSE", "SKILL.md", "catalog.json"]
 PACKAGES = {
     "task-harness": COMMON + ["INSTALL.md", "references/operations.md", "references/red-lines.md", "references/verify.md",
                               "references/api.md", "references/workspace.md", "references/general.md",
+                              "references/external.md", "references/team.md", "references/hosts.md",
                               "scripts/contract.py", "scripts/harness.py", "scripts/install.py", "scripts/workspace.py",
-                              "assets/verify/spec.json", "assets/verify/expected.csv", "assets/general/request.md"],
+                              "assets/verify/spec.json", "assets/verify/expected.csv", "assets/general/request.md",
+                              "assets/team/request.md"],
     "finance-research": COMMON + ["references/research.md", "references/finance-methods.md", "references/finance-company.md",
                                   "references/finance-earnings.md", "references/finance-peers.md",
                                   "scripts/research.py", "scripts/finance.py", "scripts/taskharness.py",

@@ -1,54 +1,89 @@
 # TaskKit
 
-**给 Agent 一套工作秩序：工作区有统一约定，任务按需建目录，过程和成果各有归处。**
+**换个对话，接着做昨天的事。** TaskKit 是给 Codex、Claude Code 等 AI 助手用的技能。它把任务目标、进度、下一步和交付文件记在你的项目目录里。新对话里，助手读完交接记录就知道上次做到了哪一步，不用你再贴一遍聊天记录。
 
-安装名为 `task-harness`。公共 Skill 提供流程、提示词框架与脚本；个人规则、材料和任务留在自己的工作区。
+[English](README.en.md) · [安装指南](skills/task-harness/INSTALL.md) · [运行示例](examples/handoff_demo.py) · [下载主分支 ZIP](https://github.com/abuttoncc/agent-taskkit/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
-0.5.1 修复并行会话的交接提醒串任务：Stop 只检查明确绑定到当前会话的任务，未知归属时放行；新建与 checkpoint 可自动绑定，续做使用 `bind`。开场简报不注入其他任务的下一步。
+比如，昨天发出去的验收周报写着「15 项中通过 12 项」。今天又有两项通过，你可以直接说：
 
-0.5.2：通用任务的结论若依赖仓库外、会过时的事实，把 request 里的 `外部事实：无` 改成 `外部事实：有`。标成「有」的任务在 done 前要有带 http(s) 链接的 `sources.md`。做法见 [外部调研](skills/task-harness/references/external.md)。安装说明仍指向已发布的 v0.5.1，本条随下一次打标签生效。
+> 接着改昨天的周报。现在通过了 14 项，总数不变。另存第二版，第一版留着。
 
-0.5.3：多源核对或复杂推理用 `--template team`。四席固定为 leader、search、analysis、structure。Grok Build、Claude Code、Codex 各按自己的派工方式执行，路径见 [宿主派工](skills/task-harness/references/hosts.md)。done 前写 `outputs/workflow.md`（并行、串行、谁在等、停止）。可复用的做法用 `evolve` 记入工作区 `playbooks.local/inbox.md`，不改已安装的包。做法见 [固定四席](skills/task-harness/references/team.md)。
+助手从同一个工作区找到第一版，把通过率从 **80.0%** 更新到 **93.3%**，再交付第二版。要是第一版已经被覆盖，TaskKit 会在检查交接时指出具体文件。
 
-## 怎么工作
+## 安装
 
-1. **先认工作区**：读已有规则与入口。可以先初始化工作区，不必虚构任务；已有文件和目录约定保留。
-2. **再判断任务**：简单问题直接做，同目标继续原任务，需要留存的新目标再建目录。
-3. **用框架承接**：明确目标、范围、材料与方法、执行与交付、完成和停止条件。Agent 负责填写，用户只需交代目标。
-4. **按需收纳与交接**：输入、过程和成果用到时再建目录，阶段结束留下结果、下一步与阻塞，方便下次接着做。
+需要能读写本地文件、运行命令的 AI 助手，以及 **Python 3.9+**。无需额外 Python 依赖或后台服务。项目名是 TaskKit，装好后找 **`task-harness`**。
 
-新建的通用任务只有三个文件：
+**把下面这段话发给助手：**
 
 ```text
-工作区/
-├── AGENTS.md                 # 新工作区的简短规则；已有规则保留
-├── WORKSPACE.md              # 工作区导航与收纳约定
-└── projects/<任务名>/        # 默认位置，也可沿用自定义任务目录
-    ├── README.md            # 任务入口
-    ├── request.md           # 本次任务的提示词框架
-    └── task.json            # 类型、目标和创建版本
+请从 https://github.com/abuttoncc/agent-taskkit 的 main 分支安装 task-harness。
+先读 skills/task-harness/INSTALL.md，用自带安装器装到当前客户端的用户级技能目录。
+装好后运行已安装的 harness.py list，告诉我安装位置、版本和可用模板。
 ```
 
-需要时再增加 `inputs/`、`outputs/`、`deliverables/` 和来源记录；交接快照放 `handoffs/`。任务总览从实际记录生成。个人偏好与方法也按需积累，公共包升级不覆盖它们。
+<details>
+<summary>也可以自己用终端安装（macOS / Linux）</summary>
 
-`task-harness` 内置**通用任务与 API 验证**两类流程，从[资源目录](skills/task-harness/catalog.json)按需选用。金融研究（公司、财报、同业）是独立的 [`finance-research`](skills/finance-research/SKILL.md)，建在同一工作区、用同一套交接；不做金融研究可以不装。其他具体能力交给环境中已有工具。
+下面以 Codex 为例。Claude Code 用户把 `SKILLS` 那一行改成 `SKILLS="$HOME/.claude/skills"`。
 
-## 安装与使用
+```sh
+git clone --depth 1 https://github.com/abuttoncc/agent-taskkit.git
+cd agent-taskkit
+SKILLS="$HOME/.agents/skills"
+python3 skills/task-harness/scripts/install.py install \
+  --source skills/task-harness --dest "$SKILLS/task-harness"
+python3 "$SKILLS/task-harness/scripts/harness.py" list
+```
 
-把这段话交给能读写本地文件、执行命令的 Agent（Python 3.9+，无第三方 Python 依赖）：
+看到 `general`、`team`、`verify` 三个模板，说明脚本可以运行。新开对话后，确认助手能找到 `task-harness`。已有旧版请看[更新方法](skills/task-harness/INSTALL.md#更新)，不要直接覆盖。
 
-> 请从 https://github.com/abuttoncc/agent-taskkit/tree/v0.5.1/skills/task-harness 安装 task-harness。先读 INSTALL.md，安装到当前运行时的用户级技能目录，并确认安装成功。
+</details>
 
-装好后可以说：
+## 第一次用：把一份周报分两次做完
 
-> 给这个工作区建立统一秩序，保留已有规则。后续任务按需建目录，保存过程与交接。
+在一个空文件夹里打开助手。下面用的是示例数据，不需要准备附件。
 
-> 用 task-harness 开始这项方案设计，明确完成条件；如果已有对应任务就接着做。
+**第一次对话：交付第一版**
 
-> 看看这个工作区有哪些未完成任务，从上次的下一步继续。
+```text
+用 task-harness 建一个叫 weekly 的任务，以后在这个任务里更新验收周报。
+本周共验收 15 项，通过 12 项。写一段周报，算出通过率并保留一位小数。
+交付为 deliverables/weekly-v1.md，核对数字后记录这次交付。
+```
 
-检查器核对交接字段、文件完整性及专门流程的记录；内容质量由 Agent 实际核验。已交付文件不能原位改写，修订另存新版本。默认没有后台服务或 hook；需要时可加可选的会话 hook：开场注入任务简报，结束前提醒一次未交接的任务（见[执行手册](skills/task-harness/references/operations.md)）。长期接入以项目入口文档里的一段指引为主，hook 只做补充。
+**在同一个文件夹里新开对话：继续原任务**
 
-需要金融研究时，再把同一版本的 `skills/finance-research` 装到 task-harness 旁边（同一个用户级技能目录）。
+```text
+用 task-harness 继续 weekly。先读上次交接，告诉我上一版的总项数和通过率。
+现在通过了 14 项，总数不变。另存为 deliverables/weekly-v2.md，
+检查第一版有没有变化，再记录这次交付。
+```
 
-[详细安装与使用](skills/task-harness/INSTALL.md) · [工作区规则](skills/task-harness/references/workspace.md) · [版本下载](https://github.com/abuttoncc/agent-taskkit/releases)
+打开 `projects/weekly/`，两版周报都应该还在。`request.md` 记着原始要求，`handoffs/` 里的两次交接分别对应两版文件。
+
+**想先试试，不安装技能？** 在仓库根目录运行：
+
+```sh
+python3 examples/handoff_demo.py
+```
+
+脚本用独立进程模拟两次交付，不调用模型。默认用临时目录；加 `--root ./weekly-demo` 可把结果保存在一个新的或空的目录里。
+
+## 还能怎么用？
+
+| 你想做的事 | 可以这样说 |
+| --- | --- |
+| 继续没做完的工作 | “列出这个工作区还没做完的任务，告诉我各自卡在哪、下一步做什么。” |
+| [核对 API](skills/task-harness/references/api.md) | “用 verify 模板对照接口文档，逐项记录哪些字段实际返回了，哪些还没验证。” |
+| [查证外部信息](skills/task-harness/references/external.md) | “查一下现行规则，把每条结论对应的原文链接和查询日期留下来。” |
+| [分工核对](skills/task-harness/references/team.md) | “用 team 模板交叉核对这份方案，写清不同意见和最后采用的依据。” 能否并行取决于客户端。 |
+| [做金融研究](skills/finance-research/SKILL.md) | “比较两家公司的年报，保留数据来源和计算过程。” 需另装 `finance-research`，自备数据来源。 |
+
+## 哪些事不会自动发生？
+
+- **不会从旧聊天里找回没保存的进度。** 中途要停时，告诉助手“记录一下做到哪了、还缺什么、下次先做什么”。换电脑时，任务目录和材料也要一起带走。
+- **不会锁住文件。** 交付时记录文件指纹，检查时能发现改动，但不能还原旧文件。重要资料仍需备份。
+- **不会代替你判断内容对错。** 记录完整、文件没变，和报告的结论正确是两件事。
+
+[发布记录](https://github.com/abuttoncc/agent-taskkit/releases) · [工作区约定](skills/task-harness/references/workspace.md) · [命令与可选会话提醒](skills/task-harness/references/operations.md) · [测试与打包](CONTRIBUTING.md) · [反馈问题](https://github.com/abuttoncc/agent-taskkit/issues)

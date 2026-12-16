@@ -1,7 +1,8 @@
 {
   "schema": "ablemind.task-harness/v1",
   "name": "task-harness",
-  "version": "0.5.3",
+  "version": "0.5.4",
+  "license": "MIT",
   "templates": [
     {
       "name": "general",
