@@ -21,7 +21,7 @@ RECENT_HOURS = 24          # default only; instances override with hook.stop_rec
 BRIEF_TASKS = 5
 
 
-def new(root, topic, question, template="general", scene=None):
+def new(root, topic, question, template="general", scene=None, playbook=None):
     extension = catalog().get("extensions", {}).get(template)
     require(extension is None, f"{template} tasks are created by the {extension['skill']} skill" if extension else "")
     options = {x["name"]: x for x in catalog()["templates"]}
@@ -29,6 +29,11 @@ def new(root, topic, question, template="general", scene=None):
     info = options[template]
     scene = scene or info["scenes"][0]
     require(scene in info["scenes"], "scene does not belong to this template")
+    if playbook is not None:
+        require(template == "general", "--playbook is for general tasks only")
+        require(playbook.is_file() and playbook.suffix.lower() == ".md", "playbook must be a Markdown file")
+        method = playbook.read_text(encoding="utf-8").strip()
+        require(method, "playbook must not be empty")
     today = date.today().isoformat()
     guide = f"公共流程：{info['reference']}；场景卡：{info['scene_resources'][scene]}（相对 task-harness 包）。"
     if template == "verify":
@@ -41,6 +46,10 @@ def new(root, topic, question, template="general", scene=None):
         asset = "team/request.md" if template == "team" else "general/request.md"
         request = (PACKAGE / "assets" / asset).read_text(encoding="utf-8")
         files = {"request.md": request.replace("{{question}}", question)}
+        if playbook is not None:
+            # Keep the chosen method with the brief. Later edits of the source
+            # or a move to another computer cannot change this task's scope.
+            files["request.md"] += f"\n## 本任务采用的领域方法（{playbook.name}）\n\n{method}\n"
     return workspace.new_task(root, topic, question, template, scene, files, guide)
 
 
@@ -197,10 +206,10 @@ def main():
     bind.add_argument("--root", type=Path, required=True)
     bind.add_argument("--topic", required=True)
     bind.add_argument("--session-id", help="defaults to CODEX_THREAD_ID, CODEX_SESSION_ID or CLAUDE_SESSION_ID")
-    for action in ("tasks", "handoff", "doctor"):
+    for action in ("tasks", "handoff", "resume", "history", "doctor"):
         command = sub.add_parser(action)
         command.add_argument("--root", type=Path, required=True)
-        if action == "handoff":
+        if action in ("handoff", "resume", "history"):
             command.add_argument("--topic", required=True)
     save = sub.add_parser("checkpoint")
     save.add_argument("--root", type=Path, required=True)
@@ -219,6 +228,7 @@ def main():
     create.add_argument("--topic", required=True)
     create.add_argument("--question", required=True)
     create.add_argument("--template", default="general", help="general, team, or verify; research tasks come from finance-research")
+    create.add_argument("--playbook", type=Path, help="copy a Markdown method into the general task brief")
     create.add_argument("--scene", help="scene from catalog; defaults to the first scene of the selected template")
     grow = sub.add_parser("evolve", help="record one evidenced team suggestion locally; do not edit this package")
     grow.add_argument("--root", type=Path, required=True)
@@ -246,12 +256,16 @@ def main():
         result = workspace.inventory(args.root.resolve())
     elif args.action == "handoff":
         result = workspace.handoff_check(workspace.task_path(args.root.resolve(), args.topic))
+    elif args.action == "resume":
+        result = workspace.resume(workspace.task_path(args.root.resolve(), args.topic))
+    elif args.action == "history":
+        result = workspace.history(workspace.task_path(args.root.resolve(), args.topic))
     elif args.action == "checkpoint":
         result = workspace.checkpoint(args.root.resolve(), args.topic, args.status, args.summary,
                                       args.next_step, args.blocker, args.deliverable, args.review,
                                       args.overwritten, args.reason, args.report)
     elif args.action == "new":
-        result = new(args.root.resolve(), args.topic, args.question, args.template, args.scene)
+        result = new(args.root.resolve(), args.topic, args.question, args.template, args.scene, args.playbook)
     elif args.action == "evolve":
         result = workspace.evolve(args.root.resolve(), args.topic)
     else:

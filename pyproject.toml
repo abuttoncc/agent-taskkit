@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-taskkit"
+version = "0.6.0"
+description = "Local task handoffs for long-running work across AI agents, with optional domain workflows."
+readme = "PYPI.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "TaskKit contributors"}]
+keywords = ["agents", "task-management", "agent-skills", "handoff", "codex", "claude-code"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Programming Language :: Python :: 3 :: Only",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/abuttoncc/agent-taskkit"
+Documentation = "https://github.com/abuttoncc/agent-taskkit/blob/main/docs/cli.md"
+Repository = "https://github.com/abuttoncc/agent-taskkit"
+Issues = "https://github.com/abuttoncc/agent-taskkit/issues"
+
+[project.scripts]
+taskkit = "agent_taskkit.cli:main"
+agent-taskkit = "agent_taskkit.cli:main"
+
+[tool.hatch.build]
+exclude = ["**/__pycache__", "**/*.pyc", "**/.*"]
+
+[tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
+only-include = ["src/agent_taskkit", "skills/task-harness", "skills/finance-research"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src" = ""
+"skills" = "agent_taskkit/skills"
+
+[tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
+only-include = ["src/agent_taskkit", "skills/task-harness", "skills/finance-research", "scripts/build_release.py", "examples", "tests", "docs", "README.md", "README.en.md", "CONTRIBUTING.md", "PYPI.md", "LICENSE", "pyproject.toml"]

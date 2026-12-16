@@ -82,13 +82,42 @@ def install(source, dest, update=False):
             "instances": "not accessed"}
 
 
+def ensure(source, dest, update=False, check_only=False):
+    """A repeatable install; a different managed copy requires explicit --update."""
+    require(not dest.is_symlink(), "installation destination cannot be a symlink")
+    if not dest.exists():
+        if check_only:
+            return {"action": "would install"}
+        return install(source, dest)
+    receipt_path = dest / RECEIPT
+    require(receipt_path.is_file() and not receipt_path.is_symlink(),
+            f"{dest} is not a managed installation; no files changed")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    require(receipt.get("files") == files(dest), f"{dest} has local changes; preserve them before updating")
+    if receipt["files"] == files(source):
+        return {"package": str(dest.resolve()), "version": receipt["version"], "action": "unchanged",
+                "instances": "not accessed"}
+    require(update, f"{dest} is already installed; use --update to replace this managed copy")
+    if check_only:
+        return {"action": "would update"}
+    return install(source, dest, update=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("install", "update"))
+    parser.add_argument("action", choices=("install", "update", "ensure"))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--dest", type=Path, required=True)
+    parser.add_argument("--update", action="store_true", help="allow ensure to replace a managed copy")
+    parser.add_argument("--check-only", action="store_true", help="check destination conflicts without writing")
     args = parser.parse_args()
-    print(json.dumps(install(args.source, args.dest, args.action == "update"), ensure_ascii=False, indent=2))
+    if (args.update or args.check_only) and args.action != "ensure":
+        parser.error("--update and --check-only are only valid with ensure")
+    if args.action == "ensure":
+        result = ensure(args.source, args.dest, args.update, args.check_only)
+    else:
+        result = install(args.source, args.dest, args.action == "update")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

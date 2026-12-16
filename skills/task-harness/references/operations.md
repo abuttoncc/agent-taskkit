@@ -23,6 +23,18 @@ python3 PACKAGE/scripts/harness.py new --root INSTANCE --template team --topic c
 
 详见 [验证](verify.md)、[通用任务](general.md)、[固定四席](team.md)。金融研究任务由 finance-research Skill 的 `research.py new` 创建，任务落在同一工作区，交接仍用本手册的 checkpoint。创建后仅为 DRAFT，Agent 要填写目标与完成条件再执行。inputs 等必要文件的父目录自动建立；outputs/deliverables 等空目录不预建，需要写文件时由 Agent 或相应脚本建立。
 
+## 长期任务和领域方法
+
+在同一工作区按任务名继续，`resume` 只读最新状态与上次交付，`history` 按顺序列出交接。用户指定了某份审稿细则或验收方法时，可在通用任务创建时复制文本：
+
+```sh
+python3 PACKAGE/scripts/harness.py new --root INSTANCE --topic audit --question '核对材料' --playbook review.md
+python3 PACKAGE/scripts/harness.py resume --root INSTANCE --topic audit
+python3 PACKAGE/scripts/harness.py history --root INSTANCE --topic audit
+```
+
+方法文件相对命令执行位置。它的内容会保存在 request.md 中，原文件后续变化不影响该任务。仅带入用户希望保存的方法，不包含密钥或不宜共享的资料。终端用户可用 `taskkit resume audit` 和 `taskkit history audit` 查看同一份记录。
+
 ## 留交接与续做
 
 ```sh

@@ -1,7 +1,7 @@
 {
   "schema": "ablemind.finance-research/v1",
   "name": "finance-research",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "license": "MIT",
   "requires": {
     "task-harness": ">=0.5.0",

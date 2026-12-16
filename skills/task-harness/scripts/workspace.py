@@ -326,6 +326,31 @@ def frozen_deliveries(task, paths, pending=None):
     return problems
 
 
+def history(task):
+    """Report what was recorded, without reinterpreting a past review as a current check."""
+    rows = []
+    for path in snapshots(task):
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        require(isinstance(entry, dict), f"bad checkpoint: {path.name}")
+        rows.append({"checkpoint": path.stem, "created_at": entry.get("created_at", ""),
+                     "status": entry.get("status", ""), "summary": entry.get("summary", ""),
+                     "next_step": entry.get("next_step", ""), "blocker": entry.get("blocker", ""),
+                     "deliverables": entry.get("deliverables", []), "assessment": entry.get("assessment")})
+    return {"task": str(task), "history": rows}
+
+
+def resume(task):
+    """Return the live validation and the last delivery even if work has since resumed."""
+    info = metadata(task)
+    row = handoff_check(task)
+    if row["state"] == "NO_HANDOFF":
+        row.update(issues=[], next_step="Read README.md and fill in the task definition.")
+    delivered = next((entry for entry in reversed(history(task)["history"]) if entry["status"] == "done"), {})
+    return {"task": str(task), "template": info["template"], "question": info.get("question"),
+            "definition": definition_file(info["template"]), "deliverables": delivered.get("deliverables", []),
+            "last_delivery": delivered.get("checkpoint"), **row}
+
+
 def handoff_check(task):
     paths = snapshots(task)
     if not paths:

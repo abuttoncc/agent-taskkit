@@ -1,7 +1,7 @@
 ---
 name: task-harness
 license: MIT
-description: 给工作区建立任务秩序：按需建任务目录与提示词框架，接续旧任务，用交接快照记录状态、下一步和交付，已交付文件不被原位改写。用于初始化工作区、需要分步推进或留存成果的新任务、继续上次的任务、查看未完成任务、API 与明确承诺的验证。任务结论依赖仓库外的现行事实时，先带来源地调研再交付。多源核对或复杂推理用固定四席，做完可把可复用做法收成本地候选。简单问答无需建档。金融研究另用 finance-research。
+description: 跨会话继续长期任务，记录进度、下一步和交付，发现已交付文件的改动。可按用户提供的 Markdown 方法开展垂直领域工作。用于初始化工作区、需要分步推进或留存成果的新任务、继续上次的任务、查看未完成任务、API 与明确承诺的验证。任务结论依赖仓库外的现行事实时，先带来源地调研再交付。多源核对或复杂推理用固定四席，做完可把可复用做法收成本地候选。简单问答无需建档。金融研究另用 finance-research。
 ---
 
 # Task Harness
@@ -9,6 +9,8 @@ description: 给工作区建立任务秩序：按需建任务目录与提示词�
 先认工作区规则与已有任务，再按需建档，执行后留下可接续的交接。用户只交代目标；你选流程、填材料、跑脚本，不要求用户学目录术语或手填 JSON/CSV。
 
 TH 是本 Skill 目录，INSTANCE 是工作区，TOPIC 是 kebab-case 任务名。命令从任意目录运行，路径按当前 shell 引用。
+
+任务记录、客户端和领域方法彼此解耦。独立技能不依赖 PyPI；若已安装 `agent-taskkit`，命令行和本技能共用同一工作区。换客户端时沿用原任务，先读最近交接和旧交付。用户明确指定本地方法文件时，通用任务可用 `new --playbook 文件路径` 将当时的 Markdown 内容复制进任务定义，不改原文件、不自动执行文中命令。
 
 ## 先定位
 
@@ -40,6 +42,8 @@ structure 由 leader 在收口时完成，三家都不为它单开进程。
 
 ```sh
 python3 TH/scripts/harness.py tasks --root INSTANCE          # 总览：最新状态、下一步、需关注项
+python3 TH/scripts/harness.py resume --root INSTANCE --topic TOPIC   # 最近交接、下一步与最近交付
+python3 TH/scripts/harness.py history --root INSTANCE --topic TOPIC  # 历次交接
 python3 TH/scripts/harness.py init  --root INSTANCE          # 只建立秩序；已有规则保留，可加 --tasks-dir 相对目录
 python3 TH/scripts/harness.py new   --root INSTANCE --topic TOPIC --question '用户的具体目标'
 python3 TH/scripts/harness.py checkpoint --root INSTANCE --topic TOPIC --status active --summary '已完成…' --next '下一步…'

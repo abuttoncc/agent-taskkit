@@ -39,3 +39,17 @@ python3 -B scripts/build_release.py --out dist
 ## 反馈
 
 [提交问题](https://github.com/abuttoncc/agent-taskkit/issues)时，附上客户端、操作系统、Python 版本、技能版本、最短复现步骤以及去掉敏感信息的错误输出。
+
+## Python 包
+
+`src/agent_taskkit` 是命令行入口。它调用与独立技能相同的脚本，并通过 JSON 取回结果，不另建数据库或复制一份任务逻辑。Python 安装包将两个技能放进 `agent_taskkit/skills/`，客户端副本只在执行 `taskkit install` 时写入。
+
+发布时同步检查 `pyproject.toml` 和两个技能的 `catalog.json` 版本。用干净的源码目录构建 wheel、sdist 和两个独立 ZIP，避免把本地任务或个人配置带进安装包：
+
+```sh
+uv build --out-dir dist/python
+twine check --strict dist/python/*.whl dist/python/*.tar.gz
+python3 -B scripts/build_release.py --out dist/skills
+```
+
+在空环境安装 wheel 后，从仓库外运行 `taskkit templates`，用临时用户目录测试两种客户端的交接和旧版升级。检查 wheel 内的技能文件与 ZIP 一致，并确认元数据不包含私人邮箱。构建工具仅在开发时使用。
